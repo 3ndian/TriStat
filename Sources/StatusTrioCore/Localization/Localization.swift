@@ -27,6 +27,7 @@ enum LanguagePreference: Hashable, Identifiable, Sendable {
 @MainActor
 final class Localization: ObservableObject {
     static let defaultsKey = "appLanguage"
+    static let systemSentinel = "system"
 
     private(set) var preference: LanguagePreference
     @Published private(set) var resolvedLanguage: AppLanguage
@@ -50,10 +51,14 @@ final class Localization: ObservableObject {
 
         let storedPreference = defaults.string(forKey: Self.defaultsKey)
         let preference: LanguagePreference
-        if let storedPreference, let language = AppLanguage(rawValue: storedPreference) {
+        if storedPreference == Self.systemSentinel {
+            // The person explicitly picked "Follow system" in Settings.
+            preference = .system
+        } else if let storedPreference, let language = AppLanguage(rawValue: storedPreference) {
             preference = .language(language)
         } else {
-            preference = .system
+            // Fork default: English unless the person picks another language.
+            preference = .language(.english)
         }
 
         self.preference = preference
@@ -84,7 +89,7 @@ final class Localization: ObservableObject {
 
         switch newPreference {
         case .system:
-            defaults.removeObject(forKey: Self.defaultsKey)
+            defaults.set(Self.systemSentinel, forKey: Self.defaultsKey)
         case .language(let language):
             defaults.set(language.rawValue, forKey: Self.defaultsKey)
         }

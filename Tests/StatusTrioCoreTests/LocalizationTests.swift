@@ -34,7 +34,7 @@ final class LocalizationTests: XCTestCase {
         )
     }
 
-    func testSystemLanguageFollowsInjectedPreferences() {
+    func testDefaultIsEnglishEvenWhenSystemPrefersAnotherLanguage() {
         let suite = makeSuite()
         defer { clear(suite) }
 
@@ -43,19 +43,33 @@ final class LocalizationTests: XCTestCase {
             preferredLanguages: ["zh-TW", "en-US"]
         )
 
+        XCTAssertEqual(localization.preference, .language(.english))
+        XCTAssertEqual(localization.resolvedLanguage, .english)
+    }
+
+    func testSystemLanguageFollowsInjectedPreferences() {
+        let suite = makeSuite()
+        defer { clear(suite) }
+
+        let localization = Localization(
+            defaults: suite.defaults,
+            preferredLanguages: ["zh-TW", "en-US"]
+        )
+        localization.setPreference(.system)
+
         XCTAssertEqual(localization.preference, .system)
         XCTAssertEqual(localization.resolvedLanguage, .traditionalChinese)
     }
 
-    func testInvalidStoredLanguageFallsBackToSystem() {
+    func testInvalidStoredLanguageFallsBackToEnglish() {
         let suite = makeSuite()
         defer { clear(suite) }
         suite.defaults.set("not-a-language", forKey: Localization.defaultsKey)
 
         let localization = Localization(defaults: suite.defaults, preferredLanguages: ["ja-JP"])
 
-        XCTAssertEqual(localization.preference, .system)
-        XCTAssertEqual(localization.resolvedLanguage, .japanese)
+        XCTAssertEqual(localization.preference, .language(.english))
+        XCTAssertEqual(localization.resolvedLanguage, .english)
     }
 
     func testEveryLanguageHasEveryNonEmptyKey() throws {
